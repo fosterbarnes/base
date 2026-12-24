@@ -38,21 +38,13 @@ internal static class AppPreferencesStore
     }
 }
 
-internal enum TerminalMode
-{
-    Auto,
-    Pwsh
-}
-
-internal sealed record AppPreferences(string? SelectedPage = null, TerminalMode Terminal = TerminalMode.Auto)
+internal sealed record AppPreferences(string? SelectedPage = null)
 {
     public const string ScriptsPage = "Scripts";
-    public const string SettingsPage = "Settings";
     public const string AboutPage = "About";
 
     public static AppPreferences Defaults { get; } = new(ScriptsPage);
 
     public AppPreferences Normalize() => new(
-        SelectedPage is ScriptsPage or SettingsPage or AboutPage ? SelectedPage : ScriptsPage,
-        Enum.IsDefined(Terminal) ? Terminal : TerminalMode.Auto);
+        SelectedPage is ScriptsPage or AboutPage ? SelectedPage : ScriptsPage);
 }

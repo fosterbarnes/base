@@ -1,53 +1,56 @@
 #requires -Version 7.0
-# Non-interactive push for the agent-push skill: -Context prints what the agent needs to write
-# buildNotes.txt; the default mode validates it, runs prePush.ps1 and push.ps1 quietly, then reports.
-param([Alias('h')][switch]$Help, [switch]$Context)
-$ErrorActionPreference = 'Stop'
-if ($Help) { Write-Host 'agentPush.ps1 [-Context]'; return }
-. "$PSScriptRoot\scriptHelper.ps1"
-Set-Location -LiteralPath $repoRoot
-& git diff --quiet HEAD -- $buildNotes 2>$null
-$notesChanged = $LASTEXITCODE -ne 0 -or -not (& git ls-files -- $buildNotes)
+# Commit and push for agents. The same in every project.
+param([switch]$Release, [Alias('n')][switch]$DryRun, [string]$AmendCommit, [Alias('h')][switch]$Help)
+if ($Help) {
+    Write-Host @'
+agentPush.ps1            Commits everything with commit.md and pushes. The version has to stay the same.
+agentPush.ps1 -Release   Releases the version newVersion.ps1 prepared, using commit.md and release.md:
+                         checks, README buttons, commit, build, push, publish. Repeat it to resume.
+-DryRun                  Checks and shows what would happen. Changes and builds nothing.
+-AmendCommit <hash>      With -Release, after a failed build: puts the fix into that unpushed release
+                         commit. Takes the full hash. commit.md is only needed to change the message.
 
-if ($Context) {
-    Write-Host "branch: $(git branch --show-current)  tag: $tag"
-    Write-Host '--- status'
-    git status --short 2>$null
-    Write-Host '--- new buildNotes.md lines'
-    git diff -U0 HEAD -- buildNotes.md 2>$null | Where-Object { $_ -match '^\+(?!\+\+)' } | ForEach-Object { $_.Substring(1) }
-    Write-Host '--- last 10 subjects'
-    git log -10 --format=%s
-    Write-Host '--- last commit message (style sample)'
-    git log -1 --format=%B
-    if ($notesChanged) { Write-Host 'WARN: buildNotes.txt already changed since HEAD; overwrite it.' }
+commit.md    A subject, a blank line and an optional body. Never used as release notes.
+             Subject: [label > summary], or vX.Y.Z firstSecond [label > summary] for a release.
+release.md   What changed for the people using the app. The changelog link is added.
+Both go in the project root, are ignored by Git, and are deleted once they are used.
+Everything that isn't ignored gets committed, so review the changes first.
+'@
+    return
+}
+. "$PSScriptRoot/scriptHelper.ps1"
+if ($Release -and -not (Test-Path -LiteralPath "$PSScriptRoot/pushRelease.ps1")) { throw 'This project has no releases.' }
+if ($AmendCommit -and -not $Release) { throw '-AmendCommit needs -Release.' }
+assertIgnored
+
+$branch = getPushBranch
+$base = getRemoteHead $branch
+$started = [bool](git rev-parse -q --verify HEAD)
+if ($base) { assertAncestor $base }
+$outgoing = @(if ($base) { invokeGit log --reverse --format='%h %s' "$base..HEAD" }
+    elseif ($started) { invokeGit log --reverse --format='%h %s' HEAD --not --remotes=origin })
+$changes = @(invokeGit --no-optional-locks status --short --untracked-files=all)
+Write-Host "$branch -> origin/$branch, outgoing commits and changes:"
+$outgoing
+$changes
+if ($Release) {
+    & "$PSScriptRoot/pushRelease.ps1" -Agent -DryRun:$DryRun -AmendCommit $AmendCommit
     return
 }
 
-# Fail on a bad message before the slow checks run.
-if (-not $notesChanged) { throw 'buildNotes.txt is unchanged since the last commit; write the new message first.' }
-$lines = @([IO.File]::ReadAllLines($buildNotes))
-if ($lines.Count -lt 3 -or -not $lines[0].Trim() -or $lines[1].Trim() -or -not ($lines[2..($lines.Count - 1)] -join '').Trim()) {
-    throw 'buildNotes.txt needs line 1, one blank line, then a non-empty body.'
-}
-
-# Run each script in-process as one pipeline so closeOut stays a no-op; print the tail only on failure.
-$previousPipeline = $env:BASE_BUILD_PIPELINE
-try {
-    $env:BASE_BUILD_PIPELINE = '1'
-    foreach ($step in 'prePush', 'push') {
-        $log = [Collections.Generic.List[string]]::new()
-        try { & "$PSScriptRoot\$step.ps1" *>&1 | ForEach-Object { $log.Add("$_") } }
-        catch {
-            $log | Select-Object -Last 40
-            throw "$step.ps1 failed: $_"
-        }
-        Write-Host "$step.ps1 passed."
+if (Test-Path -LiteralPath $stateFile) { throw 'Resume the pending release with -Release.' }
+$pushedVersion = if ($base) { "$(git show "${base}:.version/version" 2>$null)".Trim() }
+if ($pushedVersion -and $versionContents -cne $pushedVersion) { throw "The version changed ($pushedVersion to $versionContents). Use -Release." }
+if (-not $changes -and ($base -ceq (git rev-parse -q --verify HEAD) -or -not $started)) { throw 'Nothing to commit or push.' }
+if ($changes) {
+    $notes = readCommit
+    if (-not $notes) { throw 'Missing commit.md.' }
+    assertSubject $notes.Subject
+    Write-Host "$($notes.Subject)`n$($notes.Body)"
+    if (-not $DryRun) {
+        saveCommit $notes
+        Remove-Item -LiteralPath $commitFile
     }
-} finally {
-    $env:BASE_BUILD_PIPELINE = $previousPipeline
 }
-
-Set-Location -LiteralPath $repoRoot
-Write-Host "--- pushed $(git log -1 --format=%h) to origin/$(git branch --show-current)"
-git show -s --format=%B HEAD
-git show --name-status --format= HEAD
+if ($DryRun) { Write-Host "Would push to origin/$branch"; return }
+pushBranch $branch

@@ -1,27 +1,24 @@
 #requires -Version 7.0
-param([Alias('h')][switch]$Help, [string]$Architecture)
-$ErrorActionPreference = 'Stop'
-if ($Help) { Write-Host 'buildInstaller.ps1 [-x86|-x64|-arm64]'; return }
-. "$PSScriptRoot\scriptHelper.ps1"
-Write-Host "--- building $projectName installer... ---"
-Set-Location -LiteralPath $repoRoot
-$targetArchitecture = getArchitecture @($Architecture)
-$iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue)?.Source
-if (-not $iscc) { $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' }
-if (-not (Test-Path -LiteralPath $iscc)) { throw "Inno Setup compiler not found: $iscc" }
-ensureInstallerImages
-$isccDefines = @(
-    "/DAppVersion=$versionContents"
-    "/DAppPublisher=$appPublisher"
-    "/DAppURL=$appURL"
-    "/DSetupIconFile=$($iconIco -replace '\\','/')"
-    "/DWizardImageFile=$($wizardLargePng -replace '\\','/')"
-    "/DWizardSmallImageFile=$($wizardSmallPng -replace '\\','/')"
-    "/DLicenseFile=$($licenseFile -replace '\\','/')"
-)
-if (-not $Architecture) { deleteDir $installerOutput }
-New-Item -ItemType Directory -Path $installerOutput -Force | Out-Null
-foreach ($target in (getBuildTargets $targetArchitecture)) {
-    if (-not (Test-Path -LiteralPath $target.ExePath)) { throw "Missing publish output: $($target.ExePath)" }
-    runNativeCommand $iscc (@($isccDefines) + $target.InstallerScript) "ISCC $($target.Architecture)"
-}; closeOut 0
+# The same in every project that ships an installer and a ZIP for Windows.
+param([switch]$x64, [switch]$arm64, [Alias('h')][switch]$Help)
+if ($Help) { Write-Host 'buildInstaller.ps1 [-x64] [-arm64]: runs build.ps1, then makes the installers and portable ZIPs in publish\'; return }
+. "$PSScriptRoot/scriptHelper.ps1"
+trap { closeOut $_; break }
+$iscc = getInnoSetup
+if (-not (Test-Path -LiteralPath "$iconFolder/installer-wizard-large.png")) { makeIcons }
+& "$PSScriptRoot/build.ps1" -x64:$x64 -arm64:$arm64
+
+foreach ($architecture in getArchitectures -x64:$x64 -arm64:$arm64) {
+    $folder = "$buildFolder/$architecture"
+    $name = getDownloadName $architecture
+    if (-not (Test-Path -LiteralPath "$folder/$exeName")) { throw "build.ps1 did not make $folder/$exeName." }
+    assertNoHomePath $folder
+    Write-Host "=== packaging $architecture ==="
+    runNativeCommand $iscc @(
+        '/Q', "/DAppName=$projectName", "/DAppExeName=$exeName", "/DAppId=$appId", "/DAppVersion=$versionContents", "/DAppPublisher=$appPublisher"
+        "/DAppURL=$appURL", "/DArch=$architecture", "/DOutputName=$name", "$repoRoot/.installer/installer.iss"
+    ) "$architecture installer"
+    Compress-Archive -Path "$folder/*" -DestinationPath "$publishFolder/$name.zip" -Force
+    Write-Host "Made publish\$name.exe and publish\$name.zip"
+}
+closeOut

@@ -1,11 +1,26 @@
 #requires -Version 7.0
-param([Alias('h')][switch]$Help, [Parameter(ValueFromRemainingArguments = $true)][string[]]$BuildArgs)
-$ErrorActionPreference = 'Stop'
-if ($Help) { Write-Host 'prePush.ps1 [-x86|-x64|-arm64]'; return }
-. "$PSScriptRoot\scriptHelper.ps1"
-Set-Location -LiteralPath $repoRoot
-$architecture = getArchitecture (@($BuildArgs) + @($args))
-if ($architecture -eq 'help') { Write-Host 'prePush.ps1 [-x86|-x64|-arm64]'; return }
-buildAll $architecture
-Write-Host 'Pre-push build and packaging passed. No commit or push was performed.'
-closeOut 0
+param([switch]$ChecksOnly, [Alias('h')][switch]$Help)
+if ($Help) {
+    Write-Host @'
+prePush.ps1               Checks, README download buttons, then installers and ZIPs in an emptied publish\
+prePush.ps1 -ChecksOnly   Only the checks and the README. pushRelease.ps1 builds the downloads itself.
+'@
+    return
+}
+. "$PSScriptRoot/scriptHelper.ps1"
+trap { closeOut $_; break }
+assertVersion
+
+# What has to pass before a release.
+& "$PSScriptRoot/testScripts.ps1"
+foreach ($project in $csproj, $updaterCsproj) {
+    runNativeCommand dotnet @('build', $project, '-c', 'Debug', '--nologo', '-v', 'quiet', '-warnaserror') "$(Split-Path -Leaf $project) build"
+}
+
+updateReadme
+if (-not $ChecksOnly) {
+    deleteDir $publishFolder
+    & "$PSScriptRoot/buildInstaller.ps1"
+}
+Write-Host "$projectName $versionContents passed$($ChecksOnly ? '' : ' and is in publish\'). Nothing was committed or pushed."
+closeOut

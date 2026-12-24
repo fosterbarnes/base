@@ -1,38 +1,18 @@
 #requires -Version 7.0
-param([Alias('h')][switch]$Help, [Parameter(ValueFromRemainingArguments = $true)][string[]]$AppLaunchArgs)
-$ErrorActionPreference = 'Stop'
-if ($Help) { Write-Host '.run.ps1 [-x86|-x64|-arm64] [-- app args...]'; return }
-. "$PSScriptRoot\scriptHelper.ps1"
-Set-Location -LiteralPath $repoRoot
-$architectureArgs = @($AppLaunchArgs | Where-Object { "$_" -match '(?i)^(--x86|-x86|--86|-86|--x64|-x64|--64|-64|--arm64|-arm64|--arm|-arm|--help|-h)$' })
-$architecture = getArchitecture $architectureArgs
-if ($architecture -eq 'help') { Write-Host '.run.ps1 [-x86|-x64|-arm64] [-- app args...]'; return }
-$target = getBuildTargets ($architecture ?? 'x64')
-$forward = @($AppLaunchArgs | Where-Object { "$_" -notmatch '(?i)^(--x86|-x86|--86|-86|--x64|-x64|--64|-64|--arm64|-arm64|--arm|-arm)$' })
-try {
-    while ($true) {
-        setVerBuild $target.Architecture
-        $dotnetArgs = @('run', '--project', $csproj, '--framework', $dotnetFramework, '-c', 'Release', "-p:Platform=$($target.Architecture)")
-        if ($forward) { $dotnetArgs += '--'; $dotnetArgs += $forward }
-        $proc = Start-Process -FilePath 'dotnet' -ArgumentList $dotnetArgs -WorkingDirectory $repoRoot -NoNewWindow -PassThru
-        Write-Host "=== running $projectName... === `nq = quit `nr , up arrow = restart"
-        $action = $null
-        while (-not $proc.HasExited) {
-            Start-Sleep -Milliseconds 50
-            try { if (-not [Console]::KeyAvailable) { continue } } catch { continue }
-            $key = [Console]::ReadKey($true)
-            if ($key.Key -eq [ConsoleKey]::R -or $key.Key -eq [ConsoleKey]::UpArrow) { $action = 'restart'; break }
-            if ($key.Key -eq [ConsoleKey]::Q) { $action = 'quit'; break }
-        }
-        if ($action) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
-        if ($action -ne 'restart') {
-            if (-not $action -and $proc.ExitCode -ne 0) { throw "$projectName exited with code $($proc.ExitCode)." }
-            break
-        }
-    }
+param([Alias('h')][switch]$Help, [Parameter(ValueFromRemainingArguments)][string[]]$AppArguments)
+if ($Help) {
+    Write-Host @'
+.run.ps1 [app arguments]: makes a debug build and runs it.
+r or up arrow rebuilds and restarts, q quits. If the app was already open, that copy is closed once
+the build works, and opened again at the end.
+'@
+    return
 }
-catch {
-    closeOut -KeepOpen
-    throw
+. "$PSScriptRoot/scriptHelper.ps1"
+trap { closeOut $_; break }
+$architecture = getHostArchitecture
+runApp -App "$repoRoot/src/base/bin/$architecture/Debug/net10.0-windows/$exeName" -Arguments $AppArguments -Build {
+    Write-Host "=== building $projectName $versionContents ==="
+    runNativeCommand dotnet @('build', $csproj, '-c', 'Debug', "-p:Platform=$architecture", '--nologo', '-v', 'quiet') 'Debug build'
 }
-closeOut 0
+closeOut -Seconds 0

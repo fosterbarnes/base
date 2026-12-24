@@ -1,12 +1,11 @@
 #requires -Version 7.0
-param([Alias('h')][switch]$Help, [string]$Architecture)
-$ErrorActionPreference = 'Stop'
-if ($Help) { Write-Host 'buildUpdater.ps1 [-x86|-x64|-arm64]'; return }
-. "$PSScriptRoot\scriptHelper.ps1"
-Write-Host "--- building $projectName updater... ---"
-Set-Location -LiteralPath $repoRoot
-$targetArchitecture = getArchitecture @($Architecture)
-foreach ($target in (getBuildTargets $targetArchitecture)) {
-    if (-not (Test-Path -LiteralPath $target.BinFolder)) { throw "Missing app output: $($target.BinFolder). Run build.ps1 first." }
-    runNativeCommand dotnet @('publish', $updaterCsproj, '-c', 'Release', '-r', $target.RuntimeIdentifier, '--no-self-contained', '-o', $target.BinFolder) "dotnet publish updater $($target.Architecture)"
-}; closeOut 0
+param([switch]$x64, [switch]$arm64, [Alias('h')][switch]$Help)
+if ($Help) { Write-Host 'buildUpdater.ps1 [-x64] [-arm64]: adds the updater to the builds in publish\build\'; return }
+. "$PSScriptRoot/scriptHelper.ps1"
+trap { closeOut $_; break }
+foreach ($architecture in getArchitectures -x64:$x64 -arm64:$arm64) {
+    if (-not (Test-Path -LiteralPath "$buildFolder/$architecture/$exeName")) { throw "Run build.ps1 -$architecture first." }
+    Write-Host "=== building $projectName updater $architecture ==="
+    publishProject $updaterCsproj $architecture
+}
+closeOut

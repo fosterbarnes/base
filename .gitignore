@@ -1,10 +1,16 @@
+# Builds
 bin/
 obj/
-publish/
-.installer/Output/
-.config/
-.version/versionBuild
-desktop.ini
-buildNotes.*
+/publish/
+
+# Visual Studio and Windows
 *.user
 *.suo
+desktop.ini
+/.config/
+
+# The next commit message and release notes, and an unfinished release. Kept on this PC only
+/commit.md
+/release.md
+/.scripts/releaseState.json
+/.scripts/releaseState.json.tmp

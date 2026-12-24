@@ -22,7 +22,6 @@ public partial class MainWindow : Window
         "buildInstaller.ps1",
         "prePush.ps1",
         "newVersion.ps1",
-        "updateReadme.ps1",
         "push.ps1",
         "pushRelease.ps1"
     ];
@@ -60,7 +59,6 @@ public partial class MainWindow : Window
 
     private static string GetPlatformLabel() => RuntimeInformation.ProcessArchitecture switch
     {
-        Architecture.X86 => "x86",
         Architecture.X64 => "x64",
         Architecture.Arm64 => "ARM64",
         var architecture => architecture.ToString()
@@ -69,7 +67,6 @@ public partial class MainWindow : Window
     private void RestorePreferences()
     {
         _preferences = AppPreferencesStore.Load();
-        TerminalComboBox.SelectedIndex = (int)_preferences.Terminal;
         PageTabs.SelectedItem = PageTabs.Items.OfType<TabItem>()
             .First(tab => PageName(tab) == _preferences.SelectedPage);
     }
@@ -99,33 +96,12 @@ public partial class MainWindow : Window
         if (!File.Exists(path))
             throw new FileNotFoundException($"Missing script: {path}", path);
 
-        var wezterm = _preferences.Terminal == TerminalMode.Auto ? FindWezterm() : null;
-        ProcessStartInfo startInfo;
-        if (wezterm is not null)
+        var startInfo = new ProcessStartInfo
         {
-            startInfo = new ProcessStartInfo
-            {
-                FileName = wezterm,
-                UseShellExecute = false,
-                WorkingDirectory = root
-            };
-            startInfo.Environment["SCRIPT_OWN_PANE"] = "1";
-            startInfo.ArgumentList.Add("start");
-            startInfo.ArgumentList.Add("--cwd");
-            startInfo.ArgumentList.Add(root);
-            startInfo.ArgumentList.Add("--");
-            startInfo.ArgumentList.Add("pwsh");
-        }
-        else
-        {
-            startInfo = new ProcessStartInfo
-            {
-                FileName = "pwsh",
-                UseShellExecute = true,
-                WorkingDirectory = root,
-                WindowStyle = ProcessWindowStyle.Normal
-            };
-        }
+            FileName = "pwsh",
+            UseShellExecute = true,
+            WorkingDirectory = root
+        };
         startInfo.ArgumentList.Add("-NoProfile");
         startInfo.ArgumentList.Add("-NoExit");
         startInfo.ArgumentList.Add("-File");
@@ -133,40 +109,10 @@ public partial class MainWindow : Window
         Process.Start(startInfo);
     }
 
-    private static string? FindWezterm()
-    {
-        foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
-                     .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
-        {
-            try
-            {
-                var exe = Path.Combine(dir.Trim().Trim('"'), "wezterm.exe");
-                if (File.Exists(exe))
-                    return exe;
-            }
-            catch (ArgumentException)
-            {
-            }
-        }
-
-        return null;
-    }
-
-    // Settings
-
-    private void TerminalComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        _preferences = _preferences with { Terminal = (TerminalMode)TerminalComboBox.SelectedIndex };
-    }
-
     // Tabs and pages
 
     private void PageTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        // ComboBox selection events bubble through the TabControl; only react to tab changes.
-        if (e.Source != PageTabs)
-            return;
-
         UpdateTabForegrounds(true);
         UpdateTabRowLayout(true);
         if (IsLoaded)
@@ -237,7 +183,6 @@ public partial class MainWindow : Window
         FrameworkElement? nextPage = (PageTabs.SelectedItem as TabItem)?.Tag switch
         {
             AppPreferences.ScriptsPage => ScriptsPage,
-            AppPreferences.SettingsPage => SettingsPage,
             AppPreferences.AboutPage => AboutPage,
             _ => null
         };
@@ -254,7 +199,6 @@ public partial class MainWindow : Window
         {
             nextPage.Opacity = 1;
             HideInactivePage(ScriptsPage, nextPage);
-            HideInactivePage(SettingsPage, nextPage);
             HideInactivePage(AboutPage, nextPage);
             return;
         }

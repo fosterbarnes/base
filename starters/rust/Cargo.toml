@@ -1,0 +1,24 @@
+[package]
+name = "starter"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+slint = { version = "1.19.1", default-features = false, features = [
+    "backend-winit",
+    "compat-1-2",
+    "renderer-software",
+    "std",
+] }
+
+[build-dependencies]
+embed-resource = "3.0.12"
+slint-build = "1.19.1"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

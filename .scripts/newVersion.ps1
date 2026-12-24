@@ -1,58 +1,34 @@
 #requires -Version 7.0
-$ErrorActionPreference = 'Stop'
-. "$PSScriptRoot\scriptHelper.ps1"
-Set-Location -LiteralPath $repoRoot
+# Changes the version. The same in every project.
+. "$PSScriptRoot/scriptHelper.ps1"
+trap { closeOut $_; break }
+# $args instead of param(), because PowerShell doesn't pass flags like -++ through.
+$flag = "$args".Trim()
+# At a prompt PowerShell drops a lone --, so look for it in what was typed.
+if (-not $flag -and "$($MyInvocation.Statement)" -match '\s--\s*$') { $flag = '--' }
+if ($flag -in '-h', '-help', '--help') {
+    Write-Host @'
+newVersion.ps1                      Patch bump
+newVersion.ps1 major / + / -+       Major bump
+newVersion.ps1 minor / ++ / -++     Minor bump
+newVersion.ps1 patch / +++ / -+++   Patch bump
+newVersion.ps1 -                    Major bump down
+newVersion.ps1 --                   Minor bump down
+newVersion.ps1 ---                  Patch bump down
+'@
+    return
+}
+$names = @{ major = '+'; minor = '++'; patch = '+++' }
+if ($names[$flag]) { $flag = $names[$flag] }
+if ($flag -notmatch '^(-?\+{1,3}|-{1,3}|)$') { throw "Unknown argument: $flag" }
+if (Test-Path -LiteralPath $stateFile) { throw 'Finish the pending release before changing the version.' }
+if ($versionContents -notmatch '^\d+\.\d+\.\d+$') { throw "Not an x.y.z version: '$versionContents'" }
 
-function Show-Help {
-    Write-Host @"
-newVersion.ps1              Patch bump
-newVersion.ps1 -+ / +       Major bump
-newVersion.ps1 -++ / ++     Minor bump
-newVersion.ps1 -+++ / +++   Patch bump
-newVersion.ps1 -            Major bump down
-newVersion.ps1 --           Minor bump down
-newVersion.ps1 ---          Patch bump down
-newVersion.ps1 -tag         Set the optional release tag
-"@
-}
-
-$wantTag = $false
-$bump = $null
-$dir = 'up'
-foreach ($flag in @($args | ForEach-Object { "$_".Trim() } | Where-Object Length)) {
-    switch -Regex ($flag) {
-        '(?i)^(-h|--help)$' { Show-Help; return }
-        '(?i)^(-tag|--tag)$' { $wantTag = $true }
-        '^\+{1,3}$' { if ($bump) { throw 'Use only one bump flag.' }; $bump = @{1 = 'major'; 2 = 'minor'; 3 = 'patch'}[$flag.Length]; $dir = 'up' }
-        '^\-\+{1,3}$' { if ($bump) { throw 'Use only one bump flag.' }; $bump = @{1 = 'major'; 2 = 'minor'; 3 = 'patch'}[$flag.TrimStart('-').Length]; $dir = 'up' }
-        '^\-{1,3}$' { if ($bump) { throw 'Use only one bump flag.' }; $bump = @{1 = 'major'; 2 = 'minor'; 3 = 'patch'}[$flag.Length]; $dir = 'down' }
-        default { throw "Unknown argument: $flag" }
-    }
-}
-if (-not $bump -and -not $wantTag) { $bump = 'patch'; $dir = 'up' }
-$lines = readVerFile
-$parts = @($lines[0] -split '\.')
-if ($parts.Count -ne 3 -or ($parts | Where-Object { $_ -notmatch '^\d+$' })) { throw "Invalid semantic version: $($lines[0])" }
-$major = [int]$parts[0]; $minor = [int]$parts[1]; $patch = [int]$parts[2]
-if ($dir -eq 'down') {
-    switch ($bump) {
-        'major' { if ($major -gt 0) { $major--; $minor = 0; $patch = 0 } }
-        'minor' { if ($minor -gt 0) { $minor--; $patch = 0 } }
-        'patch' { if ($patch -gt 0) { $patch-- } }
-    }
-} else {
-    switch ($bump) {
-        'major' { $major++; $minor = 0; $patch = 0 }
-        'minor' { $minor++; $patch = 0 }
-        'patch' { $patch++ }
-    }
-}
-$tagValue = $lines[1]
-if ($wantTag) { $tagValue = Read-Host 'Release tag (leave empty to use v<version>)' }
-writeVerFile -SemVer "$major.$minor.$patch" -Tag $tagValue -Build $lines[2]
-if (Test-Path -LiteralPath $buildNotes) {
-    $tail = @([IO.File]::ReadAllLines($buildNotes) | Select-Object -Skip 1)
-    writeFileNoBom -LiteralPath $buildNotes -Content ((@("v$major.$minor.$patch release") + $tail) -join "`n")
-}
-Write-Host "Version -> $major.$minor.$patch" 
-closeOut 0
+$down = $flag -match '^-+$'
+$size = $flag ? $flag.Length - [int]($flag.StartsWith('-+')) : 3
+$parts = [int[]]($versionContents -split '\.')
+if (-not $down) { $parts[$size - 1]++ } elseif ($parts[$size - 1] -gt 0) { $parts[$size - 1]-- } else { throw "$versionContents can't go down there." }
+for ($i = $size; $i -lt 3; $i++) { $parts[$i] = 0 }
+setVersion ($parts -join '.')
+Write-Host "Version $versionContents -> $($parts -join '.')"
+closeOut

@@ -22,7 +22,6 @@
                     SelectionChanged="PageTabs_SelectionChanged"
                     SizeChanged="PageTabs_SizeChanged">
             <TabItem Header="Scripts" Tag="Scripts" />
-            <TabItem Header="Settings" Tag="Settings" />
             <TabItem Header="About" Tag="About" />
         </TabControl>
         <Grid Grid.Row="1">
@@ -48,29 +47,6 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </ScrollViewer>
-            </Border>
-            <Border x:Name="SettingsPage"
-                    VerticalAlignment="Top"
-                    Opacity="0"
-                    Visibility="Collapsed"
-                    Style="{StaticResource ContentPanelStyle}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Margin="0,0,12,0"
-                               VerticalAlignment="Center"
-                               FontWeight="SemiBold"
-                               Text="Terminal" />
-                    <ComboBox x:Name="TerminalComboBox"
-                              Grid.Column="1"
-                              ToolTip="Where script buttons open their script"
-                              SelectionChanged="TerminalComboBox_SelectionChanged">
-                        <ComboBoxItem Content="Auto (WezTerm if found)" />
-                        <ComboBoxItem Content="pwsh window" />
-                    </ComboBox>
-                </Grid>
             </Border>
             <Border x:Name="AboutPage"
                     Opacity="0"

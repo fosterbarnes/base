@@ -1,0 +1,12 @@
+export component MainWindow inherits Window {
+    in property <string> version;
+
+    title: "starter";
+    icon: @image-url("../.res/icon/icon128.png");
+    preferred-width: 480px;
+    preferred-height: 320px;
+
+    Text {
+        text: "starter v" + root.version;
+    }
+}
