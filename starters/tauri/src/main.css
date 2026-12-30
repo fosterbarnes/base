@@ -1,7 +1,250 @@
+/* The colors are from base's theming guide. */
+:root {
+  --app-background: #1b1b1b;
+  --surface-lowered: #222222;
+  --control: #2a2a2a;
+  --hover: #404040;
+  --pressed: #383838;
+  --accent-strong: #523e6e;
+  --accent: #765e98;
+  --accent-hover: #9373c0;
+  --accent-border: #8363b0;
+  --border-subtle: #3f3f3f;
+  --border-strong: #5e5e5e;
+  --text: #ffffff;
+  --text-secondary: #d0d0d0;
+  --text-tertiary: #cccccc;
+  --focus: #ac98c7;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
+  padding: 12px;
   height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--app-background);
+  color: var(--text);
+  font: 12px system-ui, sans-serif;
+  user-select: none;
+  cursor: default;
+}
+
+button {
+  min-width: 92px;
+  height: 28px;
+  padding: 0 12px;
+  background: var(--control);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 1px;
+  font: inherit;
+}
+
+button:hover {
+  background: var(--hover);
+}
+
+button:active {
+  background: var(--pressed);
+}
+
+button:disabled {
+  opacity: 0.55;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.accent {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.accent:hover {
+  background: var(--accent-hover);
+}
+
+nav {
+  display: flex;
+  height: 32px;
+  background: var(--control);
+  border-radius: 3px;
+}
+
+nav button {
+  flex: 1;
+  height: 100%;
+  background: none;
+  border-color: transparent;
+  border-radius: 3px;
+  color: var(--text-tertiary);
+  font: 600 13.5px Consolas, ui-monospace, monospace;
+}
+
+nav button[aria-selected="true"] {
+  background: var(--accent-strong);
+  border-color: var(--accent-border);
+  color: var(--text);
+}
+
+main {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+  background: var(--surface-lowered);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+}
+
+h2 {
+  margin: 14px 0 6px;
+  color: var(--focus);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+h2:first-child {
+  margin-top: 0;
+}
+
+label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 5px 0;
+}
+
+input[type="checkbox"] {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  background: var(--control) center / 12px no-repeat;
+  border: 1px solid var(--border-strong);
+  border-radius: 1px;
+}
+
+input[type="checkbox"]:hover {
+  background-color: var(--hover);
+}
+
+input[type="checkbox"]:checked {
+  background-color: var(--accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='2'%3E%3Cpath d='M1.5 6 5 9.5 11 2'/%3E%3C/svg%3E");
+  border-color: var(--accent-border);
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+p {
+  margin: 8px 0 0;
+  color: var(--text-secondary);
+}
+
+p:empty {
+  display: none;
+}
+
+.empty {
+  height: 100%;
+  margin: 0;
   display: grid;
   place-items: center;
-  font-family: system-ui, sans-serif;
+}
+
+.about {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.about img {
+  width: 128px;
+}
+
+.about > div {
+  flex: 1;
+  min-width: 0;
+}
+
+h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+#about-version {
+  margin: 2px 0 10px;
+}
+
+.link {
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.link:hover {
+  background: none;
+  text-decoration: underline;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 12px 0 0;
+}
+
+dt {
+  align-self: start;
+  font-weight: 600;
+}
+
+dd {
+  margin: 0;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.folder {
+  min-width: 0;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  background: center / 18px no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23d0d0d0'%3E%3Cpath d='M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8z'/%3E%3C/svg%3E");
+  border: 0;
+  border-radius: 3px;
+}
+
+.folder:hover {
+  background-color: var(--hover);
+}
+
+.credit,
+.credit .link {
+  font: 14px Consolas, ui-monospace, monospace;
 }

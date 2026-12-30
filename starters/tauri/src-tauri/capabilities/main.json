@@ -3,5 +3,5 @@
   "identifier": "main",
   "description": "What the main window may use",
   "windows": ["main"],
-  "permissions": ["core:app:allow-version"]
+  "permissions": ["core:window:allow-set-title"]
 }

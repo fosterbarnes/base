@@ -1,0 +1,198 @@
+import { Theme } from "theme.slint";
+
+export component Words inherits Text {
+    color: Theme.text;
+    font-size: 12px;
+    vertical-alignment: center;
+}
+
+export component Heading inherits Words {
+    color: Theme.focus;
+    font-weight: 600;
+}
+
+// What every control here shares: mouse, keyboard, focus border and accessibility.
+component Pressable {
+    in property <bool> enabled: true;
+    out property <bool> hovered: touch.has-hover;
+    out property <bool> down: touch.pressed;
+    in property <length> radius: 1px;
+    callback clicked();
+
+    forward-focus: scope;
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+    scope := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    if scope.has-focus: Rectangle {
+        x: -2px;
+        y: -2px;
+        width: root.width + 4px;
+        height: root.height + 4px;
+        border-width: 2px;
+        border-radius: root.radius;
+        border-color: Theme.focus;
+    }
+}
+
+export component Push {
+    in property <string> text;
+    in property <bool> accent;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.clicked(); }
+    min-width: max(92px, label.preferred-width + 24px);
+    height: 28px;
+    opacity: root.enabled ? 1 : 0.55;
+
+    Rectangle {
+        border-width: 1px;
+        border-radius: 1px;
+        border-color: root.accent ? Theme.accent : Theme.border-strong;
+        background: root.accent
+            ? (press.hovered && !press.down ? Theme.accent-hover : Theme.accent)
+            : (press.down ? Theme.pressed : press.hovered ? Theme.hover : Theme.control);
+        label := Words {
+            text: root.text;
+            accessible-role: none;
+        }
+    }
+    press := Pressable {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Check {
+    in property <string> text;
+    in property <bool> checked;
+    callback clicked();
+
+    accessible-role: checkbox;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.clicked(); }
+    height: 28px;
+
+    HorizontalLayout {
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                border-width: 1px;
+                border-radius: 1px;
+                border-color: root.checked ? Theme.accent-border : Theme.border-strong;
+                background: root.checked ? Theme.accent : press.hovered ? Theme.hover : Theme.control;
+                if root.checked: Path {
+                    width: 10px;
+                    height: 8px;
+                    commands: "M0,4 L3.5,7.5 L10,0";
+                    stroke: Theme.text;
+                    stroke-width: 2px;
+                }
+            }
+        }
+        Words {
+            text: root.text;
+            accessible-role: none;
+        }
+    }
+    press := Pressable { clicked => { root.clicked(); } }
+}
+
+export component Tab {
+    in property <string> text;
+    in property <bool> selected;
+    callback clicked();
+
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-item-selected: root.selected;
+    accessible-action-default => { root.clicked(); }
+    horizontal-stretch: 1;
+
+    Rectangle {
+        border-width: root.selected ? 1px : 0px;
+        border-radius: 3px;
+        border-color: Theme.accent-border;
+        background: root.selected ? Theme.accent-strong : press.hovered ? Theme.hover : transparent;
+        Text {
+            text: root.text;
+            color: root.selected ? Theme.text : Theme.text-tertiary;
+            font-family: "Consolas";
+            font-size: 13.5px;
+            font-weight: 600;
+            accessible-role: none;
+        }
+    }
+    press := Pressable {
+        radius: 3px;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Link {
+    in property <string> text;
+    in property <length> size: 12px;
+    in property <string> font;
+    callback clicked();
+
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+
+    VerticalLayout {
+        alignment: center;
+        label := Text {
+            text: root.text;
+            color: press.hovered ? Theme.focus : Theme.text;
+            font-size: root.size;
+            font-family: root.font;
+            accessible-role: none;
+        }
+    }
+    press := Pressable { clicked => { root.clicked(); } }
+}
+
+export component FolderButton {
+    in property <string> label;
+    callback clicked();
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    width: 26px;
+    height: 26px;
+
+    Rectangle {
+        border-radius: 3px;
+        background: press.down ? Theme.pressed : press.hovered ? Theme.hover : transparent;
+        Path {
+            width: 18px;
+            height: 14px;
+            viewbox-width: 20;
+            viewbox-height: 16;
+            commands: "M8,0 L2,0 L0,2 L0,14 L2,16 L18,16 L20,14 L20,4 L18,2 L10,2 Z";
+            fill: Theme.text-secondary;
+        }
+    }
+    press := Pressable { clicked => { root.clicked(); } }
+}

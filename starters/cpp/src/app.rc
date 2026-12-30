@@ -3,7 +3,7 @@
 #define TEXT_OF_(x) #x
 #define TEXT_OF(x) TEXT_OF_(x)
 
-1 ICON "..\\.res\\icon\\icon.ico"
+1 ICON "..\\res\\icon\\icon.ico"
 
 1 VERSIONINFO
 FILEVERSION APP_VERSION_NUMBERS

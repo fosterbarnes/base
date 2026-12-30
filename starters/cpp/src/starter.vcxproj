@@ -11,7 +11,7 @@
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
     <PreferredToolArchitecture>x64</PreferredToolArchitecture>
     <RepoRoot>$(MSBuildThisFileDirectory)..\</RepoRoot>
-    <AppVersion>$([System.IO.File]::ReadAllText('$(RepoRoot).version\version').Trim())</AppVersion>
+    <AppVersion>$([System.IO.File]::ReadAllText('$(RepoRoot)VERSION').Trim())</AppVersion>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Label="Configuration">
@@ -38,7 +38,8 @@
       <SDLCheck>true</SDLCheck>
       <ControlFlowGuard>Guard</ControlFlowGuard>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
-      <PreprocessorDefinitions>APP_VERSION=L"$(AppVersion)";%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <!-- C++/WinRT would put the path of your home folder in the exe. -->
+      <PreprocessorDefinitions>WINRT_NO_SOURCE_LOCATION;APP_VERSION=L"$(AppVersion)";%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <!-- Built into the exe, so people don't need the Visual C++ runtime. -->
       <RuntimeLibrary Condition="'$(Configuration)' == 'Debug'">MultiThreadedDebug</RuntimeLibrary>
       <RuntimeLibrary Condition="'$(Configuration)' == 'Release'">MultiThreaded</RuntimeLibrary>
@@ -48,12 +49,18 @@
     </ResourceCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
+      <AdditionalDependencies>comctl32.lib;dwmapi.lib;windowsapp.lib;winhttp.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <!-- Only the name of the pdb, because its path has your home folder in it. -->
       <AdditionalOptions>/PDBALTPATH:%_PDB% %(AdditionalOptions)</AdditionalOptions>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="settings.cpp" />
+    <ClCompile Include="update.cpp" />
+    <ClInclude Include="settings.h" />
+    <ClInclude Include="theme.h" />
+    <ClInclude Include="update.h" />
     <ResourceCompile Include="app.rc" />
     <Manifest Include="app.manifest" />
   </ItemGroup>

@@ -9,12 +9,12 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [{ "title": "starter", "width": 480, "height": 320 }],
+    "windows": [{ "title": "starter", "width": 520, "height": 480, "minWidth": 420, "minHeight": 420, "visible": false, "theme": "Dark", "backgroundColor": "#1b1b1b" }],
     "security": {
       "csp": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost"
     }
   },
   "bundle": {
-    "icon": ["../.res/icon/icon.ico", "../.res/icon/icon256.png"]
+    "icon": ["../res/icon/icon.ico", "../res/icon/icon256.png"]
   }
 }

@@ -1,33 +1,24 @@
 # base
 
-The starting point for the user's new projects: a small working WPF app, starters for Rust, C++ and Tauri, the PowerShell build and release scripts every project shares, and the shared script and theming guides. It should stay a simple system that just works, small enough to copy and adapt in one sitting. Anything wrong here gets copied into every later project, so keep it minimal and correct.
-
-This repo is public: nothing private goes in it.
+A public project generator. Keep private settings, machine details and local overrides out of this repository and generated projects.
 
 ## Layout
 
-- `src\base\`: the sample app, a launcher with a button for each script. `src\baseUpdater\` links the app's theme files and title-bar helper instead of copying them.
-- `starters\`: only what differs from the main app. `newProject.ps1` adds the shared scripts, installer and icons, so those are never copied into a starter.
-- `src\.md\`: the shared guides. Other projects link to these instead of keeping copies.
-  - `SCRIPTS.md`: read before changing anything in a `.scripts` folder.
-  - `THEMING.md`: read before changing how an app looks.
-  - `IMPORT.md`: how to start a project from `base`, or bring its scripts into an existing one.
-  - `READMEGUIDE.md` and `READMETEMPLATE.md`: how project READMEs are laid out.
+- `scripts/` manages base itself. The generator copies agentPush, bump, push and scriptHelper by name. Keep config.ps1 declarative. Keep commands directly in scripts/ and implementation files in scripts/helpers/. Put project behavior in run, check, build and pack, with shared compiler functions in buildHelper.ps1.
+- `starters/common/` contains app-only shared scripts, resources and the installer. WPF, C++, Rust and Tauri supply their own files. The generator combines framework build helpers with common/buildSupport.ps1. Keep the explicit inputs in newProject.ps1 current.
+- The starters share one design: the same tabs, settings file format and update check. Change all four together. Rust and Tauri share `starters/common/rust/`, which the generator copies into both.
+- `docs/` contains the shared guides. Read [SCRIPTS.md](docs/SCRIPTS.md) before changing scripts and [THEMING.md](docs/THEMING.md) before UI changes. Keep the guides current and retain the old src/.md links for existing projects.
+- [IMPORT.md](docs/IMPORT.md) covers setup and migration. [READMEGUIDE.md](docs/READMEGUIDE.md) and [READMETEMPLATE.md](docs/READMETEMPLATE.md) cover project documentation.
+- For alignment work, follow [MIGRATION.md](docs/MIGRATION.md) and run ./starters/testAlignment.ps1. Keep compareProject.ps1 read-only. Do not copy snapshotProject.ps1 into apps.
 
 ## Build, test, run
 
-- Run: `.scripts\.run.ps1`. Build: `.scripts\build.ps1`. Checks and a full build with installers: `.scripts\prePush.ps1`.
-- The app has no tests. `.scripts\testScripts.ps1` tests pushing and releasing, and takes under a minute.
-- After changing a starter or a shared script, also run `starters\testStarters.ps1`. It takes several minutes, so it isn't part of a push or release.
-- `base.sln` only defines `Any CPU`, so build a platform through the csproj (`-p:Platform=x64`), as `.run.ps1` does. `dotnet build base.sln -p:Platform=x64` fails with MSB4126.
-- Published builds are framework-dependent: target machines need the .NET 10 Desktop Runtime.
+- Generate a disposable app with `./starters/newProject.ps1 wpf ../my-app` and run `./scripts/run.ps1` inside it. The template directories are inputs, not standalone projects.
+- Run `./starters/testStarters.ps1 -FoundationOnly` for quick checks. After a starter or shared script change run the full `./starters/testStarters.ps1` suite. The separate `./scripts/testScripts.ps1` in a generated app tests Git workflows with a local remote and fake GitHub.
+- WPF builds use the csproj with `-p:Platform=x64` or arm64. The solution only defines Any CPU. The empty updater prototype is excluded from generated apps. Use MaterialDesignThemes only for PackIcon. Keep this starter WPF-only.
 
 ## Project rules
 
-- Windows first: get an app solid in WPF, then port it to Avalonia if it needs other platforms. Keep those platforms in mind at each step.
-- WPF only here: no Avalonia packages or AXAML.
-- The theme in `src\base\theme\` is a trimmed copy of [brownNote](https://github.com/fosterbarnes/brownNote)'s.
-- `MaterialDesignThemes` is here only for its `PackIcon` icons. Don't merge its theme dictionaries: the app styles its own controls.
-- The version only changes through `newVersion.ps1`, for a release the user asked for.
-- The scripts marked "the same in every project" can't mention `base`: anything about this project goes in `project.ps1`.
-- When a script in `.scripts` changes what `SCRIPTS.md` says about it, update the guide too: other projects read it.
+- Change the root VERSION only for a requested version change. Use scripts/bump.ps1. Never publish base as an application.
+- Keep changes to generated applications independent of their source templates. Review existing project differences before migrating any scripts.
+- **TODO - Light mode.** Keep starters dark only until a light palette is defined in [the theming guide](docs/THEMING.md) and tested.
