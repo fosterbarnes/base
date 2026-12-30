@@ -21,7 +21,7 @@ New-Item -ItemType Directory -Path "$Folder/scripts/helpers" -Force | Out-Null
 foreach ($script in 'agentPush', 'push', 'bump', 'helpers/scriptHelper') {
     Copy-Item -LiteralPath "$base/scripts/$script.ps1" -Destination "$Folder/scripts/$script.ps1"
 }
-Copy-Item -LiteralPath "$base/LICENSE" -Destination $Folder
+Copy-Item -LiteralPath "$base/LICENSE", "$base/.gitattributes" -Destination $Folder
 $common = @(
     'installer/installer.iss'
     'res/icon/icon.ico'

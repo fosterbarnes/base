@@ -125,7 +125,7 @@ function testPackaging($Folder) {
 function testFoundation([string]$Folder) {
     Push-Location
     try {
-        foreach ($file in 'AGENTS.md','VERSION','scripts/helpers/buildHelper.ps1','scripts/helpers/releaseHelper.ps1','scripts/run.ps1','scripts/bump.ps1','scripts/config.ps1',
+        foreach ($file in '.gitattributes','AGENTS.md','VERSION','scripts/helpers/buildHelper.ps1','scripts/helpers/releaseHelper.ps1','scripts/run.ps1','scripts/bump.ps1','scripts/config.ps1',
                 'scripts/check.ps1','scripts/build.ps1','scripts/pack.ps1',
                 'scripts/pushRelease.ps1','installer/installer.iss','res/icon/icon.ico') {
             if (!(Test-Path -LiteralPath "$Folder/$file" -PathType Leaf)) { throw "Missing $file" }
