@@ -1,7 +1,6 @@
 # Builds
 bin/
 obj/
-/publish/
 
 # Visual Studio and Windows
 *.user
@@ -9,11 +8,5 @@ obj/
 desktop.ini
 /.config/
 
-# The next commit message and release notes, and an unfinished release. Kept on this PC only
+# The next commit message.
 /commit.md
-/release.md
-/scripts/releaseState.json
-/scripts/releaseState.json.tmp
-
-# Private connections to other build machines
-/scripts/remoteHelper.ps1

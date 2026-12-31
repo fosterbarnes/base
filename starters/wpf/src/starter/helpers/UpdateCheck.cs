@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 
-namespace Base.Helpers;
+namespace Starter.Helpers;
 
 /// <summary>Asks GitHub for the version of the latest release. Downloads and installs nothing.</summary>
 internal static class UpdateCheck

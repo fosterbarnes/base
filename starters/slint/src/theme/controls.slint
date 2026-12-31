@@ -1,0 +1,283 @@
+import { Theme } from "colors.slint";
+
+export component Words inherits Text {
+    color: Theme.text;
+    font-size: 12px;
+    vertical-alignment: center;
+}
+
+export component Heading inherits Words {
+    color: Theme.focus;
+    font-weight: 600;
+}
+
+// A line that takes no room while it has nothing to say.
+export component Status {
+    in property <string> text;
+    if root.text != "": VerticalLayout {
+        padding-top: 8px;
+        Words {
+            text: root.text;
+            color: Theme.text-secondary;
+            wrap: word-wrap;
+        }
+    }
+}
+
+component FocusBorder {
+    Rectangle {
+        x: -2px;
+        y: -2px;
+        width: root.width + 4px;
+        height: root.height + 4px;
+        border-width: 2px;
+        border-color: Theme.focus;
+    }
+}
+
+// What every control here shares: mouse, keyboard and the focus border.
+component Pressable {
+    in property <bool> enabled: true;
+    in property <MouseCursor> cursor;
+    out property <bool> hovered: touch.has-hover;
+    out property <bool> down: touch.pressed;
+    callback clicked();
+
+    forward-focus: scope;
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.cursor;
+        clicked => { root.clicked(); }
+    }
+    scope := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    if scope.has-focus: FocusBorder { }
+}
+
+// The tab strip. Left and right change the tab when it has the focus.
+export component Tabs {
+    in property <[string]> names;
+    in-out property <int> selected;
+    property <length> tab-width: root.width / root.names.length;
+    property <float> place: root.selected;
+    animate place { duration: 180ms; easing: ease-in-out-quad; }
+
+    accessible-role: tab-list;
+    height: 32px;
+    forward-focus: scope;
+
+    Rectangle {
+        border-radius: 3px;
+        background: Theme.control;
+    }
+    for name[index] in root.names: Rectangle {
+        x: index * root.tab-width;
+        y: 4px;
+        width: 1px;
+        height: root.height - 8px;
+        background: index > 0 ? Theme.border-subtle : transparent;
+    }
+    Rectangle {
+        x: root.place * root.tab-width;
+        width: root.tab-width;
+        border-width: 1px;
+        border-radius: 3px;
+        border-color: Theme.accent-border;
+        background: Theme.accent-strong;
+    }
+    for name[index] in root.names: Rectangle {
+        x: index * root.tab-width;
+        width: root.tab-width;
+        accessible-role: tab;
+        accessible-label: name;
+        accessible-item-index: index;
+        accessible-item-selectable: true;
+        accessible-item-selected: index == root.selected;
+        accessible-action-default => { root.selected = index; }
+        Text {
+            text: name;
+            color: index == root.selected ? Theme.text : Theme.text-tertiary;
+            animate color { duration: 180ms; easing: ease-in-out-quad; }
+            font-family: "Consolas";
+            font-size: 13.5px;
+            font-weight: 600;
+            accessible-role: none;
+        }
+        TouchArea { clicked => { root.selected = index; } }
+        if scope.has-focus && index == root.selected: FocusBorder { }
+    }
+    scope := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == Key.LeftArrow && root.selected > 0) {
+                root.selected -= 1;
+                return accept;
+            }
+            if (event.text == Key.RightArrow && root.selected < root.names.length - 1) {
+                root.selected += 1;
+                return accept;
+            }
+            reject
+        }
+    }
+}
+
+// One page of the window. It fades in and out as the tab changes.
+export component Page {
+    in property <bool> shown;
+    width: 100%;
+    height: 100%;
+    opacity: root.shown ? 1 : 0;
+    animate opacity { duration: 180ms; }
+    visible: root.opacity > 0;
+
+    Rectangle {
+        border-width: 1px;
+        border-radius: 4px;
+        border-color: Theme.border-subtle;
+        background: Theme.surface-lowered;
+    }
+    VerticalLayout {
+        // With a position of its own, the content doesn't limit the size of the page.
+        y: 0px;
+        padding: 16px;
+        @children
+    }
+}
+
+export component Push {
+    in property <string> text;
+    in property <bool> accent;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.clicked(); }
+    min-width: max(92px, label.preferred-width + 24px);
+    height: 28px;
+    opacity: root.enabled ? 1 : 0.55;
+
+    Rectangle {
+        border-width: 1px;
+        border-radius: 1px;
+        border-color: root.accent ? Theme.accent : Theme.border-strong;
+        background: root.accent
+            ? (press.hovered && !press.down ? Theme.accent-hover : Theme.accent)
+            : (press.down ? Theme.pressed : press.hovered ? Theme.hover : Theme.control);
+        label := Words {
+            text: root.text;
+            accessible-role: none;
+        }
+    }
+    press := Pressable {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Check {
+    in property <string> text;
+    in property <bool> checked;
+    callback clicked();
+
+    accessible-role: checkbox;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.clicked(); }
+    height: 28px;
+
+    HorizontalLayout {
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                border-width: 1px;
+                border-radius: 1px;
+                border-color: root.checked ? Theme.accent-border : Theme.border-strong;
+                background: root.checked ? Theme.accent : press.hovered ? Theme.hover : Theme.control;
+                if root.checked: Path {
+                    width: 10px;
+                    height: 8px;
+                    commands: "M0,4 L3.5,7.5 L10,0";
+                    stroke: Theme.text;
+                    stroke-width: 2px;
+                }
+            }
+        }
+        Words {
+            text: root.text;
+            accessible-role: none;
+        }
+    }
+    press := Pressable { clicked => { root.clicked(); } }
+}
+
+export component Link {
+    in property <string> text;
+    in property <length> size: 12px;
+    in property <string> font;
+    callback clicked();
+
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+
+    label := Text {
+        text: root.text;
+        color: Theme.text;
+        font-size: root.size;
+        font-family: root.font;
+        accessible-role: none;
+    }
+    if press.hovered: Rectangle {
+        y: root.height - 1px;
+        height: 1px;
+        background: Theme.text;
+    }
+    press := Pressable {
+        cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component FolderButton {
+    in property <string> label;
+    callback clicked();
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    width: 26px;
+    height: 26px;
+
+    Rectangle {
+        border-radius: 3px;
+        background: press.down ? Theme.pressed : press.hovered ? Theme.hover : transparent;
+        Path {
+            width: 18px;
+            height: 18px;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            commands: "M13 19C13 19.34 13.04 19.67 13.09 20H4C2.9 20 2 19.11 2 18V6C2 4.89 2.89 4 4 4H10L12 6H20C21.1 6 22 6.89 22 8V13.81C21.12 13.3 20.1 13 19 13C15.69 13 13 15.69 13 19M23 19L20 16V18H16V20H20V22L23 19Z";
+            fill: Theme.text-secondary;
+        }
+    }
+    press := Pressable {
+        cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}

@@ -9,7 +9,7 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [{ "title": "starter", "width": 520, "height": 480, "minWidth": 420, "minHeight": 420, "visible": false, "theme": "Dark", "backgroundColor": "#1b1b1b" }],
+    "windows": [{ "title": "starter", "width": 505, "height": 443, "minWidth": 405, "minHeight": 383, "visible": false, "theme": "Dark", "backgroundColor": "#1b1b1b" }],
     "security": {
       "csp": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost"
     }

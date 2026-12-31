@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json;
 
-namespace Base.Helpers;
+namespace Starter.Helpers;
 
 /// <summary>Everything the app remembers. It is one file, so Import and Export are copies of it.</summary>
 internal sealed record AppSettings

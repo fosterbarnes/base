@@ -1,0 +1,18 @@
+:root {
+  --app-background: #1b1b1b;
+  --surface-lowered: #222222;
+  --control: #2a2a2a;
+  --hover: #404040;
+  --pressed: #383838;
+  --accent-strong: #523e6e;
+  --accent: #765e98;
+  --accent-hover: #9373c0;
+  --accent-border: #8363b0;
+  --border-subtle: #3f3f3f;
+  --border-strong: #5e5e5e;
+  --text: #ffffff;
+  --text-secondary: #d0d0d0;
+  --text-tertiary: #cccccc;
+  --focus: #ac98c7;
+  color-scheme: dark;
+}

@@ -9,11 +9,6 @@ obj/
 desktop.ini
 /.config/
 
-# The next commit message and release notes, and an unfinished release. Kept on this PC only
+# The next commit message and release notes. Kept on this PC only
 /commit.md
 /release.md
-/scripts/releaseState.json
-/scripts/releaseState.json.tmp
-
-# Optional private build routing
-/scripts/remoteHelper.ps1

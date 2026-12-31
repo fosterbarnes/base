@@ -3,7 +3,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
-    <RootNamespace>Base</RootNamespace>
+    <RootNamespace>Starter</RootNamespace>
     <AssemblyName>starter</AssemblyName>
     <ApplicationIcon>..\..\res\icon\icon.ico</ApplicationIcon>
     <Platforms>AnyCPU;x64;ARM64</Platforms>

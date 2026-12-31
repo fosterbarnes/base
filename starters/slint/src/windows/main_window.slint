@@ -1,0 +1,189 @@
+import { AboutSlint, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme/colors.slint";
+import { Check, FolderButton, Heading, Link, Page, Push, Status, Tabs, Words } from "../theme/controls.slint";
+
+export component MainWindow inherits Window {
+    // To add a page, add its name here and a Page below.
+    out property <[string]> pages: ["Main", "Settings", "About"];
+    in-out property <int> selected;
+    out property <string> page: root.pages[root.selected];
+
+    in property <bool> check-for-updates;
+    in property <bool> remember-window;
+    in property <bool> checking;
+    in property <bool> update-available;
+    in property <string> update-status;
+    in property <string> settings-status;
+    in property <string> platform;
+    in property <string> version;
+    in property <string> install-folder;
+    in property <string> settings-folder;
+    callback toggle-check-for-updates();
+    callback toggle-remember-window();
+    callback check-now();
+    callback import();
+    callback export();
+    callback reset();
+    callback open(place: string);
+
+    title: root.update-available ? "starter (update available)" : "starter";
+    icon: @image-url("../../res/icon/icon128.png");
+    background: Theme.app-background;
+    default-font-size: 12px;
+    preferred-width: 505px;
+    preferred-height: 443px;
+    min-width: 405px;
+    min-height: 383px;
+
+    VerticalLayout {
+        padding: 12px;
+        spacing: 10px;
+        Tabs {
+            names: root.pages;
+            selected <=> root.selected;
+        }
+        Rectangle {
+            Page {
+                shown: root.page == "Main";
+            }
+
+            Page {
+                shown: root.page == "Settings";
+                ScrollView {
+                    VerticalLayout {
+                        alignment: start;
+                        Heading { text: "General"; }
+                        Rectangle { height: 6px; }
+                        HorizontalLayout {
+                            alignment: start;
+                            Check {
+                                text: "Remember the window position";
+                                checked: root.remember-window;
+                                clicked => { root.toggle-remember-window(); }
+                            }
+                        }
+                        Rectangle { height: 14px; }
+                        Heading { text: "Updates"; }
+                        Rectangle { height: 6px; }
+                        HorizontalLayout {
+                            alignment: start;
+                            Check {
+                                text: "Check for updates at startup";
+                                checked: root.check-for-updates;
+                                clicked => { root.toggle-check-for-updates(); }
+                            }
+                        }
+                        Rectangle { height: 6px; }
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 8px;
+                            Push {
+                                text: "Check now";
+                                enabled: !root.checking;
+                                clicked => { root.check-now(); }
+                            }
+                            if root.update-available: Push {
+                                text: "Open release page";
+                                accent: true;
+                                clicked => { root.open("release"); }
+                            }
+                        }
+                        Status { text: root.update-status; }
+                        Rectangle { height: 14px; }
+                        Heading { text: "Settings file"; }
+                        Rectangle { height: 6px; }
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 8px;
+                            Push { text: "Import"; clicked => { root.import(); } }
+                            Push { text: "Export"; clicked => { root.export(); } }
+                            Push { text: "Reset"; clicked => { root.reset(); } }
+                        }
+                        Status { text: root.settings-status; }
+                    }
+                }
+            }
+
+            Page {
+                shown: root.page == "About";
+                HorizontalLayout {
+                    spacing: 16px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../../res/icon/icon256.png");
+                            width: 128px;
+                            height: 128px;
+                        }
+                        // Slint is free to use as long as the app shows this.
+                        AboutSlint {
+                            width: 128px;
+                            height: 104px;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 1;
+                        spacing: 6px;
+                        Words {
+                            text: "starter (" + root.platform + ")";
+                            font-size: 22px;
+                            font-weight: 600;
+                        }
+                        Words { text: "v" + root.version; color: Theme.text-secondary; }
+                        HorizontalLayout {
+                            alignment: start;
+                            Link {
+                                text: "github.com/fosterbarnes/starter";
+                                clicked => { root.open("project"); }
+                            }
+                        }
+                        for row in [
+                            { name: "Install", folder: root.install-folder, place: "install" },
+                            { name: "Settings", folder: root.settings-folder, place: "settings" },
+                        ]: HorizontalLayout {
+                            spacing: 12px;
+                            Words {
+                                width: 48px;
+                                text: row.name + ":";
+                                font-weight: 600;
+                                vertical-alignment: top;
+                            }
+                            Words {
+                                horizontal-stretch: 1;
+                                min-width: 0px;
+                                preferred-width: 0px;
+                                text: row.folder;
+                                color: Theme.text-secondary;
+                                wrap: char-wrap;
+                                vertical-alignment: top;
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                FolderButton {
+                                    label: "Open " + row.place + " location";
+                                    clicked => { root.open(row.place); }
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            Text {
+                                text: "made with <3 by ";
+                                color: Theme.text-secondary;
+                                font-family: "Consolas";
+                                font-size: 14px;
+                            }
+                            Link {
+                                text: "fosterbarnes";
+                                size: 14px;
+                                font: "Consolas";
+                                clicked => { root.open("author"); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

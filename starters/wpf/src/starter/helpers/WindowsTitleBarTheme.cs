@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 
-namespace Base.Helpers;
+namespace Starter.Helpers;
 
 public static class WindowsTitleBarTheme
 {

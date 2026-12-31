@@ -1,6 +1,7 @@
+# The app's version is in the VERSION file. Tauri only needs to see one here.
 [package]
 name = "starter"
-version = "0.1.0"
+version = "0.0.0"
 edition = "2024"
 publish = false
 
@@ -10,11 +11,11 @@ open = "5.4.5"
 rfd = "0.18.0"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
-tauri = "2.13.1"
+tauri = { version = "2.13.1", features = [] }
 ureq = { version = "3.6.1", default-features = false, features = ["native-tls"] }
 
 [build-dependencies]
-tauri-build = "2"
+tauri-build = { version = "2", features = [] }
 
 [profile.release]
 opt-level = "z"

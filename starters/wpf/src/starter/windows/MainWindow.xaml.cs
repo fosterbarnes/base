@@ -7,24 +7,14 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Navigation;
 
-using Base.Helpers;
+using Starter.Helpers;
 using Microsoft.Win32;
 
-namespace Base.Windows;
+namespace Starter.Windows;
 
 public partial class MainWindow : Window
 {
     private static readonly TimeSpan _tabTransitionDuration = TimeSpan.FromMilliseconds(180);
-    private static readonly string[] _scripts =
-    [
-        "run.ps1",
-        "build.ps1",
-        "pack.ps1",
-        "check.ps1",
-        "bump.ps1",
-        "push.ps1",
-        "pushRelease.ps1"
-    ];
 
     private readonly string _installPath = AppContext.BaseDirectory.TrimEnd(
         Path.DirectorySeparatorChar,
@@ -37,7 +27,6 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        ScriptList.ItemsSource = _scripts;
         InitializeAboutPage();
         ShowSettings();
         PageTabs.SelectedItem = Tabs.FirstOrDefault(tab => PageName(tab) == _settings.Page) ?? Tabs.First();
@@ -73,37 +62,6 @@ public partial class MainWindow : Window
         ShowPage(false);
         if (_settings.CheckForUpdates)
             _ = CheckForUpdates(false);
-    }
-
-    // Scripts
-
-    private void ScriptButton_Click(object sender, RoutedEventArgs e)
-    {
-        RunScript((string)((Button)sender).Content);
-    }
-
-    private void RunScript(string fileName)
-    {
-        var root = AppContext.BaseDirectory;
-        while (Directory.GetParent(root) is { } parent &&
-               !File.Exists(Path.Combine(root, "starter.sln")))
-            root = parent.FullName;
-
-        var path = Path.Combine(root, "scripts", fileName);
-        if (!File.Exists(path))
-            throw new FileNotFoundException($"Missing script: {path}", path);
-
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = "pwsh",
-            UseShellExecute = true,
-            WorkingDirectory = root
-        };
-        startInfo.ArgumentList.Add("-NoProfile");
-        startInfo.ArgumentList.Add("-NoExit");
-        startInfo.ArgumentList.Add("-File");
-        startInfo.ArgumentList.Add(path);
-        Process.Start(startInfo);
     }
 
     // Tabs and pages
@@ -177,14 +135,11 @@ public partial class MainWindow : Window
 
     private void ShowPage(bool animate)
     {
-        FrameworkElement? nextPage = (PageTabs.SelectedItem as TabItem)?.Tag switch
-        {
-            "Scripts" => ScriptsPage,
-            "Settings" => SettingsPage,
-            "About" => AboutPage,
-            _ => null
-        };
-        if (nextPage is null || ReferenceEquals(nextPage, _activePage))
+        if (PageTabs.SelectedItem is not TabItem tab)
+            return;
+        var name = PageName(tab) + "Page";
+        var nextPage = Pages.Children.OfType<FrameworkElement>().Single(page => page.Name == name);
+        if (ReferenceEquals(nextPage, _activePage))
             return;
 
         var previousPage = _activePage;
@@ -196,14 +151,13 @@ public partial class MainWindow : Window
         if (!animate || previousPage is null)
         {
             nextPage.Opacity = 1;
-            HideInactivePage(ScriptsPage, nextPage);
-            HideInactivePage(SettingsPage, nextPage);
-            HideInactivePage(AboutPage, nextPage);
+            foreach (FrameworkElement page in Pages.Children)
+                HideInactivePage(page, nextPage);
             return;
         }
 
         // A quick third tab would otherwise leave the first page on screen.
-        foreach (var page in new FrameworkElement[] { ScriptsPage, SettingsPage, AboutPage })
+        foreach (FrameworkElement page in Pages.Children)
         {
             if (page != previousPage)
                 HideInactivePage(page, nextPage);

@@ -3,57 +3,58 @@
   <head>
     <meta charset="utf-8" />
     <title>starter</title>
-    <link rel="stylesheet" href="/src/main.css" />
+    <link rel="stylesheet" href="/src/theme/controls.css" />
   </head>
   <body>
+    <!-- To add a page, add a tab here and a main below with the same name. -->
     <nav role="tablist">
-      <button role="tab" id="tab-Home" aria-controls="Home">Home</button>
+      <button role="tab" id="tab-Main" aria-controls="Main">Main</button>
       <button role="tab" id="tab-Settings" aria-controls="Settings">Settings</button>
       <button role="tab" id="tab-About" aria-controls="About">About</button>
     </nav>
 
-    <main id="Home" role="tabpanel" aria-labelledby="tab-Home" hidden>
-      <p class="empty">Your app goes here.</p>
-    </main>
+    <div id="pages">
+      <main id="Main" role="tabpanel" aria-labelledby="tab-Main"></main>
 
-    <main id="Settings" role="tabpanel" aria-labelledby="tab-Settings" hidden>
-      <h2>General</h2>
-      <label><input type="checkbox" id="remember-window" />Remember the window position</label>
-      <h2>Updates</h2>
-      <label><input type="checkbox" id="check-for-updates" />Check for updates at startup</label>
-      <div class="row">
-        <button id="check-now">Check now</button>
-        <button id="open-release" class="accent" hidden>Open release page</button>
-      </div>
-      <p id="update-status" role="status"></p>
-      <h2>Settings file</h2>
-      <div class="row">
-        <button id="import">Import</button>
-        <button id="export">Export</button>
-        <button id="reset">Reset</button>
-      </div>
-      <p id="settings-status" role="status"></p>
-    </main>
-
-    <main id="About" role="tabpanel" aria-labelledby="tab-About" hidden>
-      <div class="about">
-        <img src="/res/icon/icon256.png" alt="" />
-        <div>
-          <h1 id="about-title"></h1>
-          <p id="about-version"></p>
-          <button class="link" data-open="project">github.com/fosterbarnes/starter</button>
-          <dl>
-            <dt>Install:</dt>
-            <dd id="about-install"></dd>
-            <dd><button class="folder" data-open="install" aria-label="Open install location" title="Open install location"></button></dd>
-            <dt>Settings:</dt>
-            <dd id="about-settings"></dd>
-            <dd><button class="folder" data-open="settings" aria-label="Open settings location" title="Open settings location"></button></dd>
-          </dl>
-          <p class="credit">made with &lt;3 by <button class="link" data-open="author">fosterbarnes</button></p>
+      <main id="Settings" role="tabpanel" aria-labelledby="tab-Settings">
+        <h2>General</h2>
+        <label><input type="checkbox" id="remember-window" />Remember the window position</label>
+        <h2>Updates</h2>
+        <label><input type="checkbox" id="check-for-updates" />Check for updates at startup</label>
+        <div class="row">
+          <button id="check-now">Check now</button>
+          <button id="open-release" class="accent" hidden>Open release page</button>
         </div>
-      </div>
-    </main>
-    <script type="module" src="/src/main.ts"></script>
+        <p id="update-status" role="status"></p>
+        <h2>Settings file</h2>
+        <div class="row">
+          <button id="import">Import</button>
+          <button id="export">Export</button>
+          <button id="reset">Reset</button>
+        </div>
+        <p id="settings-status" role="status"></p>
+      </main>
+
+      <main id="About" role="tabpanel" aria-labelledby="tab-About">
+        <div class="about">
+          <img src="/res/icon/icon256.png" alt="" />
+          <div>
+            <h1 id="about-title"></h1>
+            <p id="about-version"></p>
+            <button class="link" data-open="project">github.com/fosterbarnes/starter</button>
+            <dl>
+              <dt>Install:</dt>
+              <dd id="about-install"></dd>
+              <dd><button class="folder" data-open="install" aria-label="Open install location" title="Open install location"></button></dd>
+              <dt>Settings:</dt>
+              <dd id="about-settings"></dd>
+              <dd><button class="folder" data-open="settings" aria-label="Open settings location" title="Open settings location"></button></dd>
+            </dl>
+            <p class="credit">made with &lt;3 by <button class="link" data-open="author">fosterbarnes</button></p>
+          </div>
+        </div>
+      </main>
+    </div>
+    <script type="module" src="/src/windows/mainWindow.ts"></script>
   </body>
 </html>
