@@ -1,0 +1,4 @@
+# Use LF on every system. Only Windows batch files need CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf

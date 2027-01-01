@@ -19,11 +19,16 @@ function writeFile([string]$Path, [string]$Text) { [IO.File]::WriteAllText($Path
 
 function openUrl([string]$Url) { Start-Process $Url }
 
-function getHostArchitecture { "$([Runtime.InteropServices.RuntimeInformation]::OSArchitecture)".ToLowerInvariant() }
+# x64, arm64 and x86 are Windows. The others are called mac and linux.
+function getHostArchitecture {
+    if ($IsMacOS) { return 'mac' }
+    if ($IsLinux) { return 'linux' }
+    "$([Runtime.InteropServices.RuntimeInformation]::OSArchitecture)".ToLowerInvariant()
+}
 
-# Turns what was typed after a script, such as "x64 arm64" or "all", into a list. Nothing typed means $Default.
-function selectArchitectures([string[]]$Typed, [string[]]$Default = (getHostArchitecture)) {
-    if (!$Typed) { return $Default }
+# Turns what was typed after a script, such as "x64 arm64" or "all", into a list. Nothing typed means the kind this PC has.
+function selectArchitectures([string[]]$Typed) {
+    if (!$Typed) { $own = getHostArchitecture; return $own -in $architectures ? $own : $architectures }
     if ('all' -in $Typed) { return $architectures }
     foreach ($one in $Typed) { if ($one -notin $architectures) { throw "Unknown architecture '$one'. Choose from: $($architectures -join ' ') all" } }
     $Typed.ToLowerInvariant() | Select-Object -Unique
@@ -74,12 +79,15 @@ function closeOut {
 
 # --- The rest
 
+# A project that only uses push.ps1 has no version, no architectures and no buildHelper.ps1.
+# VERSION can have a codename on its second line, for an app that shows it or has it in its download names.
+$appVersion, $appCodename = (Test-Path -LiteralPath $versionFile) ? [IO.File]::ReadAllLines($versionFile).Trim() : ''
+
 . "$PSScriptRoot/config.ps1"
-. "$PSScriptRoot/buildHelper.ps1"
+if ($architectures) { . "$PSScriptRoot/buildHelper.ps1" }
 . "$PSScriptRoot/pushHelper.ps1"
 
-$appVersion = [IO.File]::ReadAllText($versionFile).Trim()
-if ($appVersion -notmatch '^\d+\.\d+\.\d+$') { throw "VERSION should look like 1.2.3, not '$appVersion'." }
+if (($appVersion -or $architectures) -and $appVersion -notmatch '^\d+\.\d+\.\d+$') { throw "VERSION should look like 1.2.3, not '$appVersion'." }
 $tag = "v$appVersion"
 $ghRepo = "$appPublisher/$repoName"
 $appURL = "https://github.com/$ghRepo"

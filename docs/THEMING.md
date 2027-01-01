@@ -9,6 +9,7 @@ The look the user's apps share: dark, flat, compact and quiet, with purple for a
 Working examples:
 
 - [`base`](https://github.com/fosterbarnes/base/blob/main/starters/wpf/src/starter/theme/colors.xaml): WPF, the smallest.
+- [`base`](https://github.com/fosterbarnes/base/blob/main/starters/egui/src/theme/colors.rs): egui, where the controls draw themselves.
 - [brownNote](https://github.com/fosterbarnes/brownNote/tree/main/src/brownNote/Theme): WPF, the source of `base`'s theme.
 - [musicApp](https://github.com/fosterbarnes/musicApp/blob/main/musicApp/Theme/Colors.xaml): WPF, the most complete set of named colors.
 - [badussyBoard](https://github.com/fosterbarnes/badussyBoard/tree/main/badussyBoard/Themes): Avalonia, the clearest flat desktop treatment.

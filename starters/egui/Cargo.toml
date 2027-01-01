@@ -1,0 +1,47 @@
+# The app's version is in the VERSION file, not here.
+[package]
+name = "starter"
+edition = "2024"
+publish = false
+description = "{{oneLineDescription}}"
+license = "MIT"
+
+[dependencies]
+dirs = "7.0.0"
+eframe = { version = "0.38.1", default-features = false, features = [
+    "accesskit",
+    "default_fonts",
+    "glow",
+    "wayland",
+    "x11",
+] }
+open = "5.4.5"
+rfd = "0.18.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+ureq = { version = "3.6.1", default-features = false, features = ["native-tls"] }
+# The version eframe uses. Its two features give windows on Linux a title bar, and let the app start without Wayland.
+winit = { version = "0.30", default-features = false, features = ["wayland-csd-adwaita", "wayland-dlopen"] }
+
+[build-dependencies]
+winresource = "0.1.34"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# buildLinux.sh makes the .deb from this.
+[package.metadata.deb]
+maintainer = "Foster Barnes"
+section = "utils"
+# $auto finds what the app is linked to. The others are only opened while it runs.
+depends = "$auto, libgl1, libegl1, libxkbcommon0, libxkbcommon-x11-0, libx11-6, libxcursor1, libxi6, libxrandr2"
+recommends = "xdg-desktop-portal"
+assets = [
+    ["target/release/starter", "usr/bin/starter", "755"],
+    ["res/linux/starter.desktop", "usr/share/applications/starter.desktop", "644"],
+    ["res/icon/icon256.png", "usr/share/icons/hicolor/256x256/apps/starter.png", "644"],
+]

@@ -31,8 +31,7 @@ if ($projectType -ne 'Published') {
 # Look before doing anything.
 $notes = $null
 $releases = getReleases
-$newReadme = getReadme
-$needsCommit = (getChanges) -or $newReadme -cne [IO.File]::ReadAllText($readme)
+$needsCommit = (getChanges) -or (getReadme) -cne [IO.File]::ReadAllText($readme)
 if ($Agent) {
     $notes = if ($needsCommit) { readAgentCommit -Release }
     [void](getReleaseNotes)
@@ -52,7 +51,7 @@ if (!$Agent) {
 }
 $text = getReleaseNotes $releases.Previous
 $subject = $needsCommit ? $notes.Subject : (invokeGit log -1 --format=%s)
-$codename = $subject -cmatch "^$([regex]::Escape($tag)) ([a-z]+[A-Z][a-z]+)(?= |$)" ? $Matches[1] : ''
+$codename = $appCodename ? $appCodename : $subject -cmatch "^$([regex]::Escape($tag)) ([a-z]+[A-Z][a-z]+)(?= |$)" ? $Matches[1] : ''
 $title = "$projectName $tag $codename".Trim()
 
 Write-Host "`n=== $title ===" -ForegroundColor Cyan
@@ -68,7 +67,7 @@ if (!$Agent -and !(askYes "`nPublish this to $appURL`?")) {
 
 # From here on it goes public.
 if (!(testPrepared)) { throw 'Files changed after they were built. Nothing was committed. Run this again.' }
-if ($needsCommit) { writeFile $readme $newReadme }
+if ($needsCommit) { writeFile $readme (getReadme) }
 pushAll $branch $notes
 publishRelease $title $text $releases.Draft
 if (!$Agent) { openUrl "$appURL/releases/tag/$tag" }

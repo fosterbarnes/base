@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=starter
+Comment={{oneLineDescription}}
+Exec=starter
+Icon=starter
+StartupWMClass=starter
+Terminal=false
+Categories=Utility;

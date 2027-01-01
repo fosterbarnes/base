@@ -4,19 +4,15 @@
   #error Build this with pack.ps1
 #endif
 
-#ifndef InstallFolder
-  #define InstallFolder "{autopf}\" + AppName
-#endif
-
 [Setup]
-AppId={{#AppId}
+AppId={#AppId}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#AppPublisher}
 AppPublisherURL={#AppURL}
 AppSupportURL={#AppURL}
 VersionInfoVersion={#AppVersion}
-DefaultDirName={#InstallFolder}
+DefaultDirName={autopf}\{#AppName}
 PrivilegesRequired=lowest
 #if Arch == "x64"
 ArchitecturesAllowed=x64compatible

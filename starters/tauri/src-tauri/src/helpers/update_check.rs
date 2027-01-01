@@ -3,8 +3,16 @@ use std::time::Duration;
 
 use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 
-pub const RELEASE_PAGE: &str = "https://github.com/fosterbarnes/starter/releases/latest";
-const URL: &str = "https://api.github.com/repos/fosterbarnes/starter/releases/latest";
+pub const RELEASE_PAGE: &str = concat!(
+    "https://github.com/fosterbarnes/",
+    env!("CARGO_PKG_NAME"),
+    "/releases/latest"
+);
+const URL: &str = concat!(
+    "https://api.github.com/repos/fosterbarnes/",
+    env!("CARGO_PKG_NAME"),
+    "/releases/latest"
+);
 
 /// The newer version, or `None` when this one is current. The error is a message for the user.
 pub fn find_newer(current: &str) -> Result<Option<String>, String> {

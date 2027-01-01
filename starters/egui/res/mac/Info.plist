@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- buildMac.sh adds the version. -->
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>
+    <string>starter</string>
+    <key>CFBundleDisplayName</key>
+    <string>starter</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.fosterbarnes.starter</string>
+    <key>CFBundleExecutable</key>
+    <string>starter</string>
+    <key>CFBundleIconFile</key>
+    <string>app</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>11.0</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+</dict>
+</plist>

@@ -75,7 +75,9 @@ function newRepo([string]$Type = 'Published') {
     New-Item -ItemType Directory -Path "$root/test checkout" -Force | Out-Null
     Set-Location "$root/test checkout"
     [Environment]::CurrentDirectory = "$PWD"
-    Copy-Item -LiteralPath "$Project/scripts" -Destination scripts -Recurse
+    # Some projects leave out scripts they have no use for. Those come from a starter.
+    Copy-Item -LiteralPath "$PSScriptRoot/wpf/scripts" -Destination scripts -Recurse
+    Copy-Item -Path "$Project/scripts/*" -Destination scripts -Recurse -Force
     Copy-Item -LiteralPath "$Project/.gitignore" -Destination .
     setText scripts/core/config.ps1 @"
 `$projectName = 'sample'
@@ -98,7 +100,10 @@ function packProject {
     setText VERSION 0.1.0
     setText change.txt original
     localGit init -q -b main
+    if (!(Test-Path -LiteralPath "$Project/scripts/prePush.ps1")) { [IO.File]::AppendAllText("$PWD/.git/info/exclude", "/publish/`n") }
     foreach ($pair in @('core.hooksPath', "$root/none"), @('commit.gpgSign', 'false'), @('core.autocrlf', 'false'), @('user.name', 'test'), @('user.email', 'test@example.test')) { localGit config @pair }
+    localGit add -f README.md # Some projects ignore *.md, but have their README in Git.
+    if (!(Test-Path -LiteralPath "$Project/VERSION")) { localGit add -f VERSION } # Without a version, a project may ignore that name.
     localGit init -q --bare -b main "$root/origin.git"
     localGit remote add origin https://github.com/fosterbarnes/sample-repo
     localGit config "url.$root/origin.git.insteadOf" https://github.com/fosterbarnes/sample-repo
@@ -226,6 +231,16 @@ $parts.byHand = {
     answer fourth y
     & ./scripts/pushRelease.ps1
     expectReleased 0.2.1 sneaky
+
+    # --- downloads with names of their own, for other systems too
+    setText scripts/core/config.ps1 (Get-Content scripts/core/config.ps1 -Raw).Replace("'x64', 'arm64'", "'x64', 'mac', 'linux'")
+    [IO.File]::AppendAllText("$PWD/scripts/core/config.ps1", "`$downloads = @{ x64 = 'app.exe'; mac = `"mac-`$appVersion.zip`"; linux = 'app.deb', 'app.AppImage' }`n")
+    & ./scripts/bump.ps1
+    setText release.md '- Fifth'
+    answer fifth y
+    & ./scripts/pushRelease.ps1
+    expectReleased 0.2.2 sneaky
+    expect ($mock.releases[-1].files.Name -ccontains 'mac-0.2.2.zip') 'a download name can have the version in it'
 }
 
 $parts.agent = {
@@ -277,6 +292,54 @@ $parts.agent = {
     $mock.failCheck = $false
     & ./scripts/pushRelease.ps1 -Agent
     expect ((head) -eq (pushed) -and (head) -ne $before -and !(localGit ls-remote origin refs/tags/v0.1.1)) 'the version is pushed, without a release'
+
+    # --- a project without codenames
+    [IO.File]::AppendAllText("$PWD/scripts/core/config.ps1", "`$codenames = `$false`n")
+    & ./scripts/bump.ps1
+    setText commit.md 'v0.1.2 clearMoon [fix > update the sample]'
+    rejects { & ./scripts/pushRelease.ps1 -Agent } 'Invalid subject'
+    setText commit.md 'v0.1.2 [fix > update the sample]'
+    & ./scripts/pushRelease.ps1 -Agent
+    expect ((head) -eq (pushed) -and (subject) -ceq 'v0.1.2 [fix > update the sample]') 'a version without a codename'
+
+    # --- a project with its codename in VERSION, in a download and in a file made from it
+    [IO.File]::AppendAllText("$PWD/scripts/core/config.ps1", @'
+$codenames = $true
+$projectType = 'Published'
+$downloads = @{ x64 = "app-$appVersion-$appCodename.exe", 'app.zip'; arm64 = 'arm.exe', 'arm.zip' }
+function newCodename { 'randomName' }
+function updateFiles { writeFile "$repoRoot/made.txt" $appCodename; writeFile $readme ([IO.File]::ReadAllText($readme).Replace('The end', "The end of $appCodename")) }
+'@)
+    $mock.noGitHub = $false
+    [IO.File]::WriteAllText("$PWD/VERSION", "0.1.2`noldName`n")
+    & ./scripts/bump.ps1 minor wittyTeapot
+    expect ([IO.File]::ReadAllText("$PWD/VERSION") -ceq "0.2.0`nwittyTeapot`n") 'bump with a codename'
+    rejects { & ./scripts/bump.ps1 patch Teapot } 'Unknown argument'
+    & ./scripts/bump.ps1
+    expect ([IO.File]::ReadAllText("$PWD/VERSION") -ceq "0.2.1`nrandomName`n") 'bump picks a codename'
+    setText release.md '- Teapots'
+    setText commit.md 'v0.2.1 otherName [feat. > add teapots]'
+    rejects { & ./scripts/pushRelease.ps1 -Agent } 'Expected v0.2.1 randomName'
+    setText commit.md 'v0.2.1 randomName [feat. > add teapots]'
+    & ./scripts/pushRelease.ps1 -Agent
+    $release = $mock.releases | Where-Object isLatest
+    expect ($release.title -ceq 'sample v0.2.1 randomName' -and $release.files.Name -ccontains 'app-0.2.1-randomName.exe') 'the codename from VERSION'
+    expect ((localGit show HEAD:made.txt) -ceq 'randomName' -and (localGit show HEAD:README.md | Select-String -SimpleMatch 'The end of randomName') -and
+        !(localGit status --porcelain)) 'files made from others are in the release commit'
+    setText change.txt late
+    setText commit.md '[fix > push with a codename]'
+    & ./scripts/push.ps1 -Agent
+    expect ((head) -eq (pushed)) 'an ordinary push with a codename in VERSION'
+
+    # --- a project that only pushes, without a version
+    setText scripts/core/config.ps1 "`$projectName = 'sample'`n`$repoName = 'sample-repo'`n`$appPublisher = 'fosterbarnes'`n`$projectType = 'Versioned'`n`$architectures = @()"
+    localGit rm -q VERSION
+    localGit commit -qam 'no version'
+    localGit push -q
+    setText change.txt unversioned
+    setText commit.md '[fix > push without a version]'
+    & ./scripts/push.ps1 -Agent
+    expect ((head) -eq (pushed) -and (subject) -ceq '[fix > push without a version]') 'a push without a version'
 }
 
 $directory = [Environment]::CurrentDirectory

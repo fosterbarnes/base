@@ -48,7 +48,7 @@ function getBranch {
 }
 
 # The version GitHub has. Nothing before the first push.
-function getPushedVersion($Branch) { if ($Branch.Remote) { "$(git show "$($Branch.Remote):VERSION" 2>$null)".Trim() } }
+function getPushedVersion($Branch) { if ($Branch.Remote) { "$(git show "$($Branch.Remote):VERSION" 2>$null | Select-Object -First 1)".Trim() } }
 
 # --- Commit messages
 
@@ -77,10 +77,12 @@ function askCommit([string]$Typed, [string]$Default) {
 function readAgentCommit([switch]$Release) {
     $notes = readCommit
     if (!$notes) { throw 'Missing commit.md.' }
-    $prefix = $Release ? "$([regex]::Escape($tag)) [a-z]{2,10}[A-Z][a-z]{1,9} " : ''
+    # $codenames = $false in config.ps1 leaves the codename out.
+    $codename = $codenames -eq $false ? '' : $appCodename ? "$appCodename " : '[a-z]{2,10}[A-Z][a-z]{1,9} '
+    $prefix = $Release ? "$([regex]::Escape($tag)) $codename" : ''
     $part = '[a-z]+\.? > (?! )[^\[\]>;]+(?<! )'
     if ($notes.Subject.Length -gt 100 -or $notes.Subject -match '[^\x20-\x7E]' -or $notes.Subject -cnotmatch "^$prefix\[$part(?:; $part)?\]$") {
-        throw "Invalid subject. Expected $($Release ? "$tag firstSecond " : '')[label > summary] with up to two labels, in 100 plain characters or fewer."
+        throw "Invalid subject. Expected $($Release ? "$tag $($codename ? "$($appCodename ?? 'firstSecond') " : '')" : '')[label > summary] with up to two labels, in 100 plain characters or fewer."
     }
     $notes
 }
@@ -122,16 +124,34 @@ function getReleases {
     @{ Previous = $previous; Draft = [bool]($all | Where-Object { $_.isDraft -and $_.tagName -ceq $tag }) }
 }
 
+function getSystemName($Architecture) {
+    switch ($Architecture) { 'mac' { 'macOS' } 'linux' { 'Linux' } default { "Windows $_" } }
+}
+
+# The buttons for the downloads of one architecture. The images are in https://github.com/fosterbarnes/res
+function getButtons($Architecture) {
+    foreach ($file in getPackage $Architecture) {
+        $type = [IO.Path]::GetExtension($file).TrimStart('.')
+        $images = if ($Architecture -in 'x64', 'arm64', 'x86' -and $type -in 'exe', 'zip') {
+            $kind = $file -like '*installer.exe' ? 'Installer' : 'Portable'
+            "win$($Architecture.Substring(0, 1).ToUpper())$($Architecture.Substring(1))$kind$($type.Substring(0, 1).ToUpper())$($type.Substring(1))"
+        } elseif ($Architecture -eq 'mac' -and $type -eq 'zip') { 'macAppArm', 'macAppIntel' } # One app for both kinds of Mac
+        else { $type.Substring(0, 1).ToLower() + $type.Substring(1) }
+        foreach ($image in $images) {
+            "<a href=`"$appURL/releases/download/$tag/$file`"><img src=`"https://raw.githubusercontent.com/fosterbarnes/res/main/btn/$image.svg`" width=`"180`" height=`"auto`" alt=`"$file`"/></a>"
+        }
+    }
+}
+
 # The README with download buttons for this version between its Quick Reference markers.
 function getReadme {
-    $rows = @(if ($architectures.Count -gt 1) { "<tr>$(-join ($architectures | ForEach-Object { "<th>Windows $_</th>" }))</tr>" })
-    foreach ($kind in @('Installer', 'InstallerExe', 'installer'), @('Portable', 'PortableZip', 'portable ZIP')) {
+    # A column for each architecture, or everything in one row when there is only one.
+    $columns = @(foreach ($arch in $architectures) { , @(getButtons $arch) })
+    if ($columns.Count -eq 1) { $columns = @($columns[0] | ForEach-Object { , @($_) }) }
+    $rows = @(if ($architectures.Count -gt 1) { "<tr>$(-join ($architectures | ForEach-Object { "<th>$(getSystemName $_)</th>" }))</tr>" })
+    for ($row = 0; $row -lt ($columns | ForEach-Object { $_.Count } | Measure-Object -Maximum).Maximum; $row++) {
         $rows += '<tr>'
-        foreach ($arch in $architectures) {
-            $link = "$appURL/releases/download/$tag/$((getPackage $arch)[$kind[0]])"
-            $button = "https://raw.githubusercontent.com/fosterbarnes/res/main/btn/win$($arch.Substring(0, 1).ToUpper())$($arch.Substring(1))$($kind[1]).svg"
-            $rows += "<td valign=`"top`"><a href=`"$link`"><img src=`"$button`" width=`"180`" height=`"auto`" alt=`"Windows $arch $($kind[2])`"/></a></td>"
-        }
+        foreach ($column in $columns) { $rows += "<td valign=`"top`">$($column[$row])</td>" }
         $rows += '</tr>'
     }
     $parts = [IO.File]::ReadAllText($readme) -split '(<!-- (?:End )?Quick Reference -->)'

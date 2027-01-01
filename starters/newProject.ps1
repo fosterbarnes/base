@@ -1,9 +1,9 @@
 #requires -Version 7.0
 # Makes a new project from a starter: a copy with a new name.
-param([Parameter(Position = 0)][ValidateSet('wpf', 'slint', 'tauri')][string]$Starter, [Parameter(Position = 1)][string]$Folder, [Alias('h')][switch]$Help)
+param([Parameter(Position = 0)][ValidateSet('wpf', 'slint', 'egui', 'tauri')][string]$Starter, [Parameter(Position = 1)][string]$Folder, [Alias('h')][switch]$Help)
 if ($Help -or -not $Starter -or -not $Folder) {
     Write-Host @'
-newProject.ps1 <wpf|slint|tauri> <folder>: makes a project in a new or empty folder, or a repo you just cloned, named after that folder.
+newProject.ps1 <wpf|slint|egui|tauri> <folder>: makes a project in a new or empty folder, or a repo you just cloned, named after that folder.
 It gets the starter's app, scripts, installer and icons, and a README to fill in.
 '@
     return
@@ -35,4 +35,6 @@ foreach ($file in $files) {
     $text = [IO.File]::ReadAllText($source) -creplace '[Ss]tarter', { $_.Value -ceq 'Starter' ? $codeName : $name }
     [IO.File]::WriteAllText($target, $text.Replace('00000000-0000-0000-0000-000000000000', (New-Guid).ToString().ToUpperInvariant()))
 }
+# Git ignores this one, but it is about this PC, so a new project can use it too.
+if (Test-Path -LiteralPath "$PSScriptRoot/$Starter/scripts/core/machines.ps1") { Copy-Item -LiteralPath "$PSScriptRoot/$Starter/scripts/core/machines.ps1" -Destination "$Folder/scripts/core" }
 Write-Host "Made $Folder. Start it with scripts/_run.ps1."

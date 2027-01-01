@@ -1,12 +1,20 @@
 # Running, checking, building and packing the app.
 
-# The files in publish/ for one architecture. Everything that packs, links to or uploads them gets the names here.
+# The downloads for one architecture. Everything that packs, links to or uploads them gets the names here.
+# An app with other downloads lists them in config.ps1: $downloads = @{ x64 = 'app_installer.exe', 'app.zip' }
 function getPackage($Architecture) {
-    $name = "$($projectName)_v$($appVersion)_windows-$Architecture"
-    @{ Installer = "$($name)_installer.exe"; Portable = "$($name)_portable.zip" }
+    if ($downloads) { return $downloads[$Architecture] }
+    $name = "$($projectName)_v$appVersion"
+    switch ($Architecture) {
+        'mac' { "$($name)_macos.zip" }
+        'linux' { "$($name)_linux-x64.deb", "$($name)_linux-x64.AppImage" }
+        default { "$($name)_windows-$($_)_installer.exe", "$($name)_windows-$($_)_portable.zip" }
+    }
 }
 
-function getPackageFiles { foreach ($arch in $architectures) { (getPackage $arch).Installer; (getPackage $arch).Portable } }
+function getPackageFiles { foreach ($arch in $architectures) { getPackage $arch } }
+
+function getBuildFolder($Architecture) { "$publishFolder/build/$($Architecture -in 'x64', 'arm64', 'x86' ? "windows-$Architecture" : $Architecture)" }
 
 function checkProject([string[]]$Selected) {
     foreach ($arch in $Selected) { checkApp $arch }
@@ -16,37 +24,62 @@ function checkProject([string[]]$Selected) {
 function buildProject([string[]]$Selected) {
     foreach ($arch in $Selected) {
         Write-Host "=== building $projectName $appVersion $arch ==="
-        $folder = "$publishFolder/build/windows-$arch"
+        $folder = getBuildFolder $arch
         if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
         buildReleaseApp $arch $folder
         assertNoHomePath $folder
     }
 }
 
-# Builds, then makes an installer and a portable zip.
-function packProject([string[]]$Selected) {
+function getInnoSetup {
     $inno = (Get-Command ISCC.exe -ErrorAction SilentlyContinue)?.Source ?? "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe"
     if (!(Test-Path -LiteralPath $inno)) { throw 'Inno Setup 6 was not found. Get it from https://jrsoftware.org/isdl.php' }
-    if (!(Test-Path -LiteralPath "$iconFolder/installer-wizard-large.png")) { makeIcons }
+    $inno
+}
+
+function makeInstaller($Architecture, $File) {
+    $id = $appId -is [Collections.IDictionary] ? $appId[$Architecture] : $appId
+    runNativeCommand (getInnoSetup) @(
+        '/Q', "/O$publishFolder", "/DAppName=$projectName", "/DAppExeName=$($exeName ?? "$projectName.exe")", "/DAppId=$($id.Replace('{', '{{'))"
+        "/DAppVersion=$appVersion", "/DAppPublisher=$appPublisher", "/DAppURL=$appURL", "/DArch=$Architecture"
+        "/DOutputName=$([IO.Path]::GetFileNameWithoutExtension($File))", "$PSScriptRoot/installer.iss"
+    ) "$Architecture installer"
+    # An app with a certificate has a signFile function in config.ps1.
+    if (Get-Command signFile -ErrorAction Ignore) { signFile "$publishFolder/$File" }
+}
+
+# Builds, then makes the downloads. What each one is follows from its name.
+function packProject([string[]]$Selected) {
+    if ($Selected | ForEach-Object { getPackage $_ } | Where-Object { $_ -like '*installer.exe' }) {
+        [void](getInnoSetup)
+        if (!(Test-Path -LiteralPath "$iconFolder/installer-wizard-large.png")) { makeIcons }
+    }
     if (Test-Path -LiteralPath "$publishFolder/source.txt") { Remove-Item -LiteralPath "$publishFolder/source.txt" }
     buildProject $Selected
     foreach ($arch in $Selected) {
-        $package = getPackage $arch
-        Remove-Item "$publishFolder/$($projectName)_v*_windows-$($arch)_*"
-        runNativeCommand $inno @(
-            '/Q', "/O$publishFolder", "/DAppName=$projectName", "/DAppExeName=$projectName.exe", "/DAppId=$appId"
-            "/DAppVersion=$appVersion", "/DAppPublisher=$appPublisher", "/DAppURL=$appURL", "/DArch=$arch"
-            "/DOutputName=$([IO.Path]::GetFileNameWithoutExtension($package.Installer))", "$PSScriptRoot/installer.iss"
-        ) "$arch installer"
-        Compress-Archive -Path "$publishFolder/build/windows-$arch/*" -DestinationPath "$publishFolder/$($package.Portable)"
-        foreach ($file in $package.Installer, $package.Portable) { Write-Host "Made publish/$file" }
+        $folder = getBuildFolder $arch
+        foreach ($file in getPackage $arch) {
+            # Other versions of it go too.
+            $others = $file.Replace($appVersion, '*')
+            if ($appCodename) { $others = $others.Replace($appCodename, '*') }
+            if (Test-Path "$publishFolder/$others") { Remove-Item "$publishFolder/$others" }
+            # Some builds make their own downloads, such as those for Mac and Linux.
+            if (Test-Path -LiteralPath "$folder/$file") { Copy-Item -LiteralPath "$folder/$file" -Destination $publishFolder }
+            elseif ($file -like '*installer.exe') { makeInstaller $arch $file }
+            elseif ($file -like '*.exe') { Copy-Item -LiteralPath "$folder/$($exeName ?? "$projectName.exe")" -Destination "$publishFolder/$file" }
+            elseif ($file -like '*.zip') { Compress-Archive -Path "$folder/*" -DestinationPath "$publishFolder/$file" }
+            else { throw "The $arch build didn't make $file." }
+            Write-Host "Made publish/$file"
+        }
     }
 }
 
 # --- prePush
 
 # Check, build and pack. publish/source.txt remembers what the files were made from, so a release knows if they are still current.
+# An app with files that are made from others, such as a task list, brings them up to date in an updateFiles function in config.ps1.
 function runPrePush {
+    if (Get-Command updateFiles -ErrorAction Ignore) { updateFiles }
     $source = (testRepo) ? (getSource) : ''
     checkProject $architectures
     packProject $architectures
